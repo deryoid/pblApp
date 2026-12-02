@@ -2287,7 +2287,7 @@
       return acc;
     }, {});
 
-    const members = @json($members->map(fn ($m) => [
+    const members = {!! \Illuminate\Support\Js::from($members->map(fn ($m) => [
         'id' => (string) $m->id,
         'nim' => (string) ($m->nim ?? ''),
         'nama' => (string) ($m->nama ?? ''),
@@ -2295,7 +2295,7 @@
         'user' => [
             'profile_photo_data_url' => (string) ($m->user->profile_photo_data_url ?? ''),
         ],
-    ])->values());
+    ])->values()) !!};
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 
@@ -2710,11 +2710,11 @@
       return;
     }
 
-    const members = @json($members->map(fn ($m) => [
+    const members = {!! \Illuminate\Support\Js::from($members->map(fn ($m) => [
         'id' => (string) $m->id,
         'nim' => (string) ($m->nim ?? ''),
         'nama' => (string) ($m->nama ?? ''),
-    ])->values());
+    ])->values()) !!};
 
     const fetchUrl = "{{ route('dosen.evaluasi.nilai-ap.show-by-aktivitas-list', ['aktivitasList' => '__ID__']) }}".replace('__ID__', aktivitasListId);
     const storeUrl = "{{ route('dosen.evaluasi.nilai-ap.store-per-aktivitas-list') }}";
@@ -3349,11 +3349,11 @@
       { kode: 'd_estetika', nama: 'Estetika', bobot: {{ (int)($settings['d_estetika'] ?? 25) }} }
     ];
 
-    const members = @json($members->map(fn ($m) => [
+    const members = {!! \Illuminate\Support\Js::from($members->map(fn ($m) => [
         'id' => (string) $m->id,
         'nim' => (string) ($m->nim ?? ''),
         'nama' => (string) ($m->nama ?? ''),
-    ])->values());
+    ])->values()) !!};
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 

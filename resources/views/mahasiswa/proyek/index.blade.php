@@ -1714,7 +1714,7 @@
       Swal.fire({
         icon: 'error',
         title: 'Perhatian',
-        html: @json(implode('<br>', array_map('e', $errors->all()))),
+        html: {!! \Illuminate\Support\Js::from(implode('<br>', array_map('e', $errors->all()))) !!},
         confirmButtonText: 'Tutup'
       });
     }
