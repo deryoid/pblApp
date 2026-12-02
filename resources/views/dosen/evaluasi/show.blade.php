@@ -715,7 +715,13 @@
 
                       {{-- Judul --}}
                       <div class="d-flex align-items-start mb-1">
-                        <div class="card-title-full font-weight-bold flex-grow-1">{{ $card->title }}</div>
+                        <div class="card-title-full font-weight-bold flex-grow-1">
+                          <a href="javascript:void(0)" class="text-dark text-decoration-none hover-primary"
+                             onclick="showProjectCardDetail({{ $card->id }}, {{ \Illuminate\Support\Js::from($card->title) }}, {{ (int) ($card->list_id ?? $list->id) }})"
+                             title="Klik untuk melihat detail proyek">
+                            {{ $card->title }}
+                          </a>
+                        </div>
                       </div>
 
                       {{-- Tanggal --}}
@@ -925,7 +931,7 @@
                           <button type="button"
                                   class="btn btn-circle btn-info"
                                   title="Detail Proyek"
-                                  onclick="showProjectCardDetail({{ $card->id }}, '{{ addslashes($card->title) }}', {{ $list->id }})">
+                                  onclick="showProjectCardDetail({{ $card->id }}, {{ \Illuminate\Support\Js::from($card->title) }}, {{ (int) ($card->list_id ?? $list->id) }})">
                             <i class="fas fa-info-circle" aria-hidden="true"></i>
                           </button>
 
@@ -934,7 +940,7 @@
                             <button type="button"
                                     class="btn btn-circle btn-primary"
                                     title="Beri Nilai Dosen"
-                                    onclick="showProjectDetail('{{ $card->uuid }}','{{ addslashes($card->title) }}')">
+                                    onclick="showProjectDetail({{ \Illuminate\Support\Js::from($card->uuid) }}, {{ \Illuminate\Support\Js::from($card->title) }})">
                               <i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>
                             </button>
                           @else
@@ -1032,7 +1038,7 @@
                       <button type="button"
                               class="btn btn-sm btn-primary mr-1"
                               title="Nilai Evaluasi Mingguan (AP)"
-                              onclick="gradeAP('{{ $alist->id }}','{{ addslashes($alist->name ?? $alist->title ?? 'Minggu') }}')">
+                              onclick="gradeAP({{ \Illuminate\Support\Js::from((string) $alist->id) }}, {{ \Illuminate\Support\Js::from($alist->name ?? $alist->title ?? 'Minggu') }})">
                               <i class="fas fa-clipboard-check mr-1" aria-hidden="true"></i> Nilai AP
                       </button>
 
@@ -1367,6 +1373,8 @@
       scroll: true,
       scrollSensitivity: 80,
       scrollSpeed: 15,
+      filter: 'button, a, input, select, textarea, .btn, .toggle-detail',
+      preventOnFilter: false,
       delay: 0,
       delayOnTouchOnly: false,
       onEnd:function(evt){
@@ -1402,6 +1410,8 @@
       scroll: true,
       scrollSensitivity: 100,
       scrollSpeed: 20,
+      filter: 'button, a, input, select, textarea, .btn',
+      preventOnFilter: false,
       onEnd:function(){
         const ids = Array.from(boardEl.querySelectorAll('.board-column')).map(col=>col.getAttribute('data-col-id'));
         $.post(reorderListsUrl, {list_ids:ids, _token:'{{ csrf_token() }}'})
@@ -2277,19 +2287,15 @@
       return acc;
     }, {});
 
-    const members = [
-      @foreach($members as $m)
-        {
-          id: '{{ $m->id }}',
-          nim: '{{ $m->nim }}',
-          nama: '{{ $m->nama }}',
-          profile_photo_data_url: '{!! $m->user->profile_photo_data_url ?? '' !!}',
-          user: {
-            profile_photo_data_url: '{!! $m->user->profile_photo_data_url ?? '' !!}'
-          }
-        },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+        'profile_photo_data_url' => (string) ($m->user->profile_photo_data_url ?? ''),
+        'user' => [
+            'profile_photo_data_url' => (string) ($m->user->profile_photo_data_url ?? ''),
+        ],
+    ])->values());
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 
@@ -2704,11 +2710,11 @@
       return;
     }
 
-    const members = [
-      @foreach($members as $m)
-        { id: '{{ $m->id }}', nim: '{{ $m->nim }}', nama: '{{ $m->nama }}' },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+    ])->values());
 
     const fetchUrl = "{{ route('dosen.evaluasi.nilai-ap.show-by-aktivitas-list', ['aktivitasList' => '__ID__']) }}".replace('__ID__', aktivitasListId);
     const storeUrl = "{{ route('dosen.evaluasi.nilai-ap.store-per-aktivitas-list') }}";
@@ -3343,11 +3349,11 @@
       { kode: 'd_estetika', nama: 'Estetika', bobot: {{ (int)($settings['d_estetika'] ?? 25) }} }
     ];
 
-    const members = [
-      @foreach($members as $m)
-        { id: '{{ $m->id }}', nim: '{{ $m->nim }}', nama: '{{ $m->nama }}' },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+    ])->values());
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 

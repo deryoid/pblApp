@@ -284,7 +284,7 @@ if (!function_exists('avatarUrl')) {
 </div>
 
 {{-- Modal Tambah Card --}}
-<div class="modal fade" id="modalAddCard" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalAddCard" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">Tambah Aktivitas</h5>
@@ -317,7 +317,7 @@ if (!function_exists('avatarUrl')) {
 </div>
 
 {{-- Modal Edit Card --}}
-<div class="modal fade" id="modalEditCard" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalEditCard" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">Ubah Aktivitas</h5>
@@ -349,7 +349,7 @@ if (!function_exists('avatarUrl')) {
 </div>
 
 {{-- Modal Tambah List --}}
-<div class="modal fade" id="modalAddList" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalAddList" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">Tambah Kolom</h5>
@@ -387,7 +387,7 @@ if (!function_exists('avatarUrl')) {
 </div>
 
 {{-- Modal Edit List --}}
-<div class="modal fade" id="modalEditList" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalEditList" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">Ubah Kolom</h5>
@@ -616,7 +616,7 @@ if (!function_exists('avatarUrl')) {
         scroll: true,
         scrollSensitivity: 80,
         scrollSpeed: 15,
-        filter: '.card-disabled',
+        filter: '.card-disabled, button, a, input, select, textarea, .btn',
         preventOnFilter: false,
         delay: 0,
         delayOnTouchOnly: false,
@@ -653,7 +653,7 @@ if (!function_exists('avatarUrl')) {
         scroll: true,
         scrollSensitivity: 100,
         scrollSpeed: 20,
-        filter: '.list-evaluated',
+        filter: '.list-evaluated, button, a, input, select, textarea, .btn',
         preventOnFilter: false,
         onEnd: function(){
           const ids = Array.from(boardEl.querySelectorAll('.board-column')).map(col => col.getAttribute('data-col-id'));
@@ -754,7 +754,7 @@ if (!function_exists('avatarUrl')) {
       Swal.fire({
         icon: 'error',
         title: 'Perhatian',
-        html: '{!! implode("<br>", array_map("e", $errors->all())) !!}',
+        html: @json(implode('<br>', array_map('e', $errors->all()))),
         confirmButtonText: 'Tutup'
       });
     }

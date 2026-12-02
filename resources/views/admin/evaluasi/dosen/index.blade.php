@@ -183,7 +183,7 @@
                             </td>
                             <td>
                                 <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-primary" onclick="gradeKelompok('{{ $kelompok->id }}', '{{ $kelompok->nama_kelompok }}')"
+                                    <button class="btn btn-primary" onclick="gradeKelompok('{{ $kelompok->id }}', {{ \Illuminate\Support\Js::from($kelompok->nama_kelompok) }})"
                                             title="Beri Nilai">
                                         <i class="fas fa-star"></i>
                                     </button>
@@ -278,9 +278,6 @@
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">Tutup</button>
             </div>
-        </div>
-    </div>
-</div>
         </div>
     </div>
 </div>

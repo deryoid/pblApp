@@ -76,9 +76,27 @@
     <!-- Modal Stacking Context & Backdrop Safety -->
     <script>
         $(document).ready(function() {
+            // Move static modals directly under <body> on page load so CSS transitions aren't disrupted mid-show
+            $('.modal').each(function() {
+                const $modal = $(this);
+                if (!$modal.parent().is('body') && !$modal.closest('form').length) {
+                    $modal.appendTo('body');
+                }
+            });
+
             $(document).on('show.bs.modal', '.modal', function() {
-                if (!$(this).parent().is('body')) {
-                    $(this).appendTo('body');
+                const $modal = $(this);
+                if (!$modal.parent().is('body') && !$modal.closest('form').length) {
+                    $modal.appendTo('body');
+                }
+                // Close mobile sidebar drawer if open when modal opens
+                $('body').removeClass('sidebar-mobile-show');
+            });
+
+            $(document).on('hidden.bs.modal', '.modal', function() {
+                if ($('.modal.show').length === 0) {
+                    $('.modal-backdrop').remove();
+                    $('body').removeClass('modal-open').css('padding-right', '');
                 }
             });
         });
@@ -126,11 +144,11 @@
                 const maxInactivity = 3600000; 
 
                 // Reset timer setiap ada aktivitas
-                window.onload = resetTimer;
-                document.onmousemove = resetTimer;
-                document.onkeydown = resetTimer;
-                document.onclick = resetTimer;
-                document.onscroll = resetTimer;
+                window.addEventListener('load', resetTimer);
+                document.addEventListener('mousemove', resetTimer, { passive: true });
+                document.addEventListener('keydown', resetTimer);
+                document.addEventListener('click', resetTimer);
+                document.addEventListener('scroll', resetTimer, { passive: true });
 
                 function logout() {
                     // Tampilkan pesan atau langsung submit form logout

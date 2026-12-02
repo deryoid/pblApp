@@ -1033,7 +1033,7 @@
 </div>
 
 {{-- Modal tambah kartu --}}
-<div class="modal fade" id="modalAddCard" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalAddCard" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -1164,7 +1164,7 @@
 </div>
 
 {{-- Modal edit kartu --}}
-<div class="modal fade" id="modalEditCard" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalEditCard" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -1298,7 +1298,7 @@
 </div>
 
 {{-- Modal tambah kolom --}}
-<div class="modal fade" id="modalAddList" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalAddList" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -1323,7 +1323,7 @@
 </div>
 
 {{-- Modal edit kolom --}}
-<div class="modal fade" id="modalEditList" role="dialog" aria-hidden="true">
+<div class="modal fade" id="modalEditList" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable" role="document">
     <div class="modal-content">
       <div class="modal-header">
@@ -1385,6 +1385,8 @@
         scroll: true,
         scrollSensitivity: 80,
         scrollSpeed: 15,
+        filter: 'button, a, input, select, textarea, .btn, .btn-card-action, .btn-edit-card, .btn-delete-card, .btn-share-mitra, .btn-toggle-matkul',
+        preventOnFilter: false,
         delay: 0,
         delayOnTouchOnly: false,
         onEnd:function(evt){
@@ -1419,6 +1421,8 @@
         scroll: true,
         scrollSensitivity: 100,
         scrollSpeed: 20,
+        filter: 'button, a, input, select, textarea, .btn',
+        preventOnFilter: false,
         onEnd:function(){
           const ids = Array.from(boardEl.querySelectorAll('.board-column')).map(col=>col.getAttribute('data-col-id'));
           $.post(reorderListsUrl, {list_ids:ids,_token:'{{ csrf_token() }}'})
@@ -1554,13 +1558,18 @@
   // Edit kartu: isi modal fields lalu buka modal
   $(document).on('click','.btn-edit-card',function(e){
     e.preventDefault();
+    e.stopPropagation();
     const cardEl = $(this).closest('.board-card');
-    const card = cardEl.data('card') || {};
+    let card = cardEl.data('card') || {};
+    if (typeof card === 'string') {
+      try { card = JSON.parse(card); } catch(err) { card = {}; }
+    }
     const id = card.id || cardEl.data('card-id');
 
     $('#editTitle').val(card.title || cardEl.data('title') || '');
     $('#editDescription').val(card.description || '');
-    $('#editLabels').val((card.labels || []).join(', '));
+    const labelsArr = Array.isArray(card.labels) ? card.labels : (card.labels ? String(card.labels).split(',').map(s => s.trim()).filter(Boolean) : []);
+    $('#editLabels').val(labelsArr.join(', '));
     $('#editStart').val(card.tanggal_mulai || '');
     $('#editEnd').val(card.tanggal_selesai || '');
     $('#editProgress').val(card.progress ?? 0);
@@ -1705,7 +1714,7 @@
       Swal.fire({
         icon: 'error',
         title: 'Perhatian',
-        html: '{!! implode("<br>", array_map("e", $errors->all())) !!}',
+        html: @json(implode('<br>', array_map('e', $errors->all()))),
         confirmButtonText: 'Tutup'
       });
     }

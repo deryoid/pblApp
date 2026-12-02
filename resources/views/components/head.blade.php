@@ -913,11 +913,11 @@
 
         /* ----- Modern Modal Styling & Stacking Context Fixes ----- */
         .modal {
-            z-index: 1060 !important;
+            z-index: 1080 !important;
         }
 
         .modal-backdrop {
-            z-index: 1050 !important;
+            z-index: 1070 !important;
             background-color: #0b1120 !important;
         }
 
@@ -930,7 +930,10 @@
         .modal-dialog {
             margin: 1.75rem auto !important;
             transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-            max-width: 620px !important;
+        }
+
+        .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl) {
+            max-width: 620px;
         }
 
         @media (max-width: 575.98px) {
@@ -946,6 +949,10 @@
 
         .modal.show .modal-dialog {
             transform: scale(1) translateY(0) !important;
+        }
+
+        .modal.show .modal-content {
+            pointer-events: auto !important;
         }
 
         .modal-content {
@@ -1069,10 +1076,10 @@
 
         /* Select2 inside Modal z-index fix */
         .select2-container--open {
-            z-index: 1070 !important;
+            z-index: 1090 !important;
         }
         .select2-dropdown {
-            z-index: 1070 !important;
+            z-index: 1090 !important;
             border-radius: 10px !important;
             border: 1px solid #cbd5e1 !important;
             box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12), 0 4px 10px -3px rgba(0,0,0,0.06) !important;
@@ -1766,7 +1773,7 @@
             border: 1px solid var(--border-color) !important;
             border-radius: 10px !important;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
-            z-index: 1075 !important;
+            z-index: 1090 !important;
             overflow: hidden;
         }
 

@@ -726,7 +726,7 @@
                       <div class="d-flex align-items-start mb-1">
                         <div class="card-title-full font-weight-bold flex-grow-1">
                           <a href="javascript:void(0)" class="text-dark text-decoration-none hover-primary"
-                             onclick="showProjectCardDetail({{ $card->id }}, '{{ addslashes($card->title) }}', {{ $card->list_id }})"
+                             onclick="showProjectCardDetail({{ $card->id }}, {{ \Illuminate\Support\Js::from($card->title) }}, {{ (int) ($card->list_id ?? $list->id) }})"
                              title="Klik untuk melihat detail & kelola mata kuliah proyek">
                             {{ $card->title }}
                           </a>
@@ -753,7 +753,7 @@
                           <span><i class="fas fa-book mr-1 text-primary"></i> MK Terkait ({{ $card->mataKuliahs ? $card->mataKuliahs->count() : 0 }}):</span>
                           <button type="button" class="btn btn-xs btn-link p-0 text-primary font-weight-bold text-decoration-none"
                                   title="Kelola Mata Kuliah Terkait"
-                                  onclick="event.stopPropagation(); showProjectCardDetail({{ $card->id }}, '{{ addslashes($card->title) }}', {{ $card->list_id }})">
+                                  onclick="event.stopPropagation(); showProjectCardDetail({{ $card->id }}, {{ \Illuminate\Support\Js::from($card->title) }}, {{ (int) ($card->list_id ?? $list->id) }})">
                             <i class="fas fa-plus-circle fa-sm mr-0.5"></i> Kelola
                           </button>
                         </div>
@@ -959,7 +959,7 @@
                           <button type="button"
                                   class="btn btn-circle btn-light border text-primary"
                                   title="Detail Proyek & Hubungkan Mata Kuliah"
-                                  onclick="showProjectCardDetail({{ $card->id }}, '{{ addslashes($card->title) }}', {{ $card->list_id }})">
+                                  onclick="showProjectCardDetail({{ $card->id }}, {{ \Illuminate\Support\Js::from($card->title) }}, {{ (int) ($card->list_id ?? $list->id) }})">
                             <i class="fas fa-eye" aria-hidden="true"></i>
                           </button>
 
@@ -967,7 +967,7 @@
                           <button type="button"
                                   class="btn btn-circle btn-primary"
                                   title="Nilai Dosen"
-                                  onclick="showProjectDetail('{{ $card->uuid }}','{{ addslashes($card->title) }}')">
+                                  onclick="showProjectDetail({{ \Illuminate\Support\Js::from($card->uuid) }}, {{ \Illuminate\Support\Js::from($card->title) }})">
                             <i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>
                           </button>
 
@@ -975,7 +975,7 @@
                           <button type="button"
                                   class="btn btn-circle btn-info"
                                   title="Share Link Penilaian Mitra"
-                                  onclick="sharePenilaianMitra('{{ $card->uuid }}','{{ addslashes($card->title) }}')">
+                                  onclick="sharePenilaianMitra({{ \Illuminate\Support\Js::from($card->uuid) }}, {{ \Illuminate\Support\Js::from($card->title) }})">
                             <i class="fas fa-share-alt" aria-hidden="true"></i>
                           </button>
 
@@ -1096,7 +1096,7 @@
                       <button type="button"
                               class="btn btn-sm btn-primary"
                               title="Nilai AP"
-                              onclick="gradeAP('{{ $alist->id }}','{{ addslashes($alist->name ?? $alist->title ?? 'Minggu') }}')">
+                              onclick="gradeAP({{ \Illuminate\Support\Js::from((string) $alist->id) }}, {{ \Illuminate\Support\Js::from($alist->name ?? $alist->title ?? 'Minggu') }})">
                               <i class="fas fa-clipboard-list" aria-hidden="true"></i>
                       </button>
 
@@ -1585,10 +1585,6 @@
     </form>
   </div>
 </div>
-      </div>
-    </form>
-  </div>
-</div>
 @endsection
 
 @push('scripts')
@@ -1660,6 +1656,8 @@
       scroll: true,
       scrollSensitivity: 80,
       scrollSpeed: 15,
+      filter: 'button, a, input, select, textarea, .btn, .toggle-detail',
+      preventOnFilter: false,
       delay: 0,
       delayOnTouchOnly: false,
       onEnd:function(evt){
@@ -1695,6 +1693,8 @@
       scroll: true,
       scrollSensitivity: 100,
       scrollSpeed: 20,
+      filter: 'button, a, input, select, textarea, .btn',
+      preventOnFilter: false,
       onEnd:function(){
         const ids = Array.from(boardEl.querySelectorAll('.board-column')).map(col=>col.getAttribute('data-col-id'));
         $.post(reorderListsUrl, {list_ids:ids, _token:'{{ csrf_token() }}'})
@@ -1839,8 +1839,11 @@
     $('#ep_biayabarang').val(btn.data('biayabarang') || 0);
     $('#ep_biayajasa').val(btn.data('biayajasa') || 0);
     $('#ep_drivelink').val(btn.data('drivelink') || '');
-    const labels = btn.data('labels') || [];
-    $('#ep_labels').val((labels||[]).join(', '));
+    let labels = btn.data('labels') || [];
+    if (typeof labels === 'string') {
+      try { labels = JSON.parse(labels); } catch(err) { labels = labels ? labels.split(',').map(s => s.trim()) : []; }
+    }
+    $('#ep_labels').val((Array.isArray(labels) ? labels : []).join(', '));
     $('#ep_skema').val(btn.data('skema')||'');
     $('#ep_namami').val(btn.data('namami')||'');
     $('#ep_kontak').val(btn.data('kontak')||'');
@@ -2914,19 +2917,15 @@
       return acc;
     }, {});
 
-    const members = [
-      @foreach($members as $m)
-        {
-          id: '{{ $m->id }}',
-          nim: '{{ $m->nim }}',
-          nama: '{{ $m->nama }}',
-          profile_photo_data_url: '{!! $m->user->profile_photo_data_url ?? '' !!}',
-          user: {
-            profile_photo_data_url: '{!! $m->user->profile_photo_data_url ?? '' !!}'
-          }
-        },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+        'profile_photo_data_url' => (string) ($m->user->profile_photo_data_url ?? ''),
+        'user' => [
+            'profile_photo_data_url' => (string) ($m->user->profile_photo_data_url ?? ''),
+        ],
+    ])->values());
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 
@@ -3342,11 +3341,11 @@
       return;
     }
 
-    const members = [
-      @foreach($members as $m)
-        { id: '{{ $m->id }}', nim: '{{ $m->nim }}', nama: '{{ $m->nama }}' },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+    ])->values());
 
     const fetchUrl = "{{ route('admin.evaluasi.nilai-ap.show-by-aktivitas-list', ['aktivitasList' => '__ID__']) }}".replace('__ID__', aktivitasListId);
     const storeUrl = "{{ route('admin.evaluasi.nilai-ap.store-per-aktivitas-list') }}";
@@ -3944,34 +3943,6 @@
       });
     });
   };
-              position: 'top-end',
-              icon: 'success',
-              title: data.message || 'Nilai AP berhasil disimpan',
-              showConfirmButton: false,
-              timer: 3000,
-              timerProgressBar: true
-            });
-          }
-        }, 500);
-      } else {
-        // Show error alert if success is false
-        Swal.fire({
-          icon: 'error',
-          title: 'Gagal!',
-          text: data?.message || 'Terjadi kesalahan saat menyimpan nilai AP',
-          confirmButtonColor: '#dc3545'
-        });
-      }
-    }).catch(error => {
-      // Show error alert for any exceptions
-      Swal.fire({
-        icon: 'error',
-        title: 'Error!',
-        text: error.message || 'Terjadi kesalahan tak terduga',
-        confirmButtonColor: '#dc3545'
-      });
-    });
-  };
 
   // Modal Detail Proyek untuk Evaluasi Dosen - sinkron dengan schema evaluasi_dosen
   window.showProjectDetail = async function(cardId, cardTitle) {
@@ -3986,11 +3957,11 @@
       { kode: 'd_estetika', nama: 'Estetika', bobot: {{ (int)($settings['d_estetika'] ?? 25) }} }
     ];
 
-    const members = [
-      @foreach($members as $m)
-        { id: '{{ $m->id }}', nim: '{{ $m->nim }}', nama: '{{ $m->nama }}' },
-      @endforeach
-    ];
+    const members = @json($members->map(fn ($m) => [
+        'id' => (string) $m->id,
+        'nim' => (string) ($m->nim ?? ''),
+        'nama' => (string) ($m->nama ?? ''),
+    ])->values());
     const membersMap = members.reduce((acc, member) => {
       acc[String(member.id)] = member;
 
