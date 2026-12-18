@@ -209,6 +209,29 @@ class RiwayatPblTest extends TestCase
     /**
      * Tes administrator dapat melihat direktori riwayat PBL seluruh mahasiswa dan membuka dossier mahasiswa.
      */
+    public function test_admin_can_export_student_research_to_excel(): void
+    {
+        $this->mahasiswa->update(['nim' => '001234']);
+        $response = $this->actingAs($this->admin)->get(route('mahasiswa.export'));
+        $response->assertDownload('penelitian-mahasiswa.xlsx');
+
+        $file = $response->baseResponse->getFile();
+        try {
+            $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($file->getPathname())->getActiveSheet();
+            $this->assertSame([
+                ['Nama Mahasiswa', 'NIM', 'Nama Kelompok', 'Judul Penelitian'],
+                [$this->mahasiswa->nama_mahasiswa, '001234', $this->kelompok->nama_kelompok, $this->projectCard->title],
+            ], $sheet->toArray());
+        } finally {
+            unlink($file->getPathname());
+        }
+    }
+
+    public function test_student_cannot_export_research(): void
+    {
+        $this->actingAs($this->studentUser)->get(route('mahasiswa.export'))->assertRedirect();
+    }
+
     public function test_admin_can_access_riwayat_index_and_view_student_dossier(): void
     {
         // 1. Akses index direktori

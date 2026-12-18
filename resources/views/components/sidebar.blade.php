@@ -134,6 +134,13 @@
             </a>
         </li>
 
+        <li class="nav-item">
+            <a class="nav-link" href="{{ route('mahasiswa.export') }}" download>
+                <span class="nav-icon-box"><i class="fas fa-fw fa-file-excel"></i></span>
+                <span class="nav-link-text">Ekspor Excel Mahasiswa</span>
+            </a>
+        </li>
+
         {{-- Bank Data Dosen --}}
         <li class="nav-item {{ request()->routeIs('dosen.*') ? 'active' : '' }}">
             <a class="nav-link" href="{{ route('dosen.index') }}">
