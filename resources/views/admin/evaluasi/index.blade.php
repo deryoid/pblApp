@@ -38,6 +38,12 @@
     </div>
 
     <div class="ml-auto d-flex align-items-center">
+      <form id="export-evaluasi" class="mr-2 mb-0" action="{{ route('admin.evaluasi.export-mahasiswa', $periodeId) }}" method="GET">
+        <input type="hidden" name="kelompok">
+        <button type="submit" class="btn btn-sm btn-success" title="Ekspor anggota kelompok yang tampil di halaman ini">
+          <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+        </button>
+      </form>
       {{-- Simple action: buka daftar sesi atau buat jadwal --}}
       @if (\Illuminate\Support\Facades\Route::has('admin.evaluasi.sesi.index'))
         <a href="{{ route('admin.evaluasi.sesi.index', ['periode_id' => $periodeId]) }}" class="btn btn-sm btn-secondary mr-2" title="Lihat Sesi Evaluasi" aria-label="Lihat Sesi Evaluasi">
@@ -86,7 +92,7 @@
                                   )
                                 );
               @endphp
-              <tr data-search="{{ $searchStr }}">
+              <tr data-kelompok-id="{{ $k->id }}" data-search="{{ $searchStr }}">
                 <td class="text-center align-middle font-weight-bold text-muted">
                   {{ $kelompoks->firstItem() + $loop->index }}
                 </td>
@@ -147,6 +153,12 @@
   // Pencarian client-side tambahan (opsional)
   const tbl = document.getElementById('tbl-evaluasi');
   if (!tbl) return;
+  const exportForm = document.getElementById('export-evaluasi');
+  exportForm.addEventListener('submit', function () {
+    const rows = tbl.querySelectorAll('tbody tr[data-kelompok-id]');
+    exportForm.elements.kelompok.value = Array.from(rows, row => row.dataset.kelompokId).join(',');
+  });
+
   // Initialize DataTables if available
   let dataTable = null;
   try {

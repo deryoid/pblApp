@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\MahasiswaPenelitianExport;
 use App\Exports\ProjectExport;
 use App\Http\Controllers\Controller;
 use App\Models\AktivitasList;
@@ -21,6 +22,7 @@ use App\Models\ProjectCard;
 use App\Models\ProjectList;
 use App\Models\User;
 use App\Services\GradingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use RealRashid\SweetAlert\Facades\Alert;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EvaluasiController extends Controller
 {
@@ -41,6 +44,33 @@ class EvaluasiController extends Controller
         return $this->gradingService->getEvaluationSetting($key, $default);
     }
 
+    private function evaluationGroups(int $periodeId): Builder
+    {
+        return Kelompok::query()
+            ->when($periodeId, fn ($q) => $q->where('periode_id', $periodeId))
+            ->with(['mahasiswas' => function ($q) use ($periodeId) {
+                $q->select('mahasiswa.id', 'nim', 'nama_mahasiswa as nama');
+                if ($periodeId) {
+                    $q->where('kelompok_mahasiswa.periode_id', $periodeId);
+                }
+            }]);
+    }
+
+    public function exportMahasiswa(Request $request, int $periodeId): BinaryFileResponse
+    {
+        $ids = $request->string('kelompok')->explode(',')->filter()->unique();
+        $groups = $this->evaluationGroups($periodeId)
+            ->whereKey($ids->all())
+            ->with(['projectCards' => fn ($cards) => $cards
+                ->when($periodeId, fn ($query) => $query->where('periode_id', $periodeId))
+                ->select(['kelompok_id', 'title'])->orderBy('id')])
+            ->get()->keyBy('id');
+
+        $orderedGroups = $ids->map(fn (string $id): ?Kelompok => $groups->get($id))->filter();
+
+        return Excel::download(new MahasiswaPenelitianExport($orderedGroups), 'penelitian-mahasiswa.xlsx');
+    }
+
     /** ===== LIST KELOMPOK ===== */
     public function index(Request $request)
     {
@@ -50,22 +80,15 @@ class EvaluasiController extends Controller
         $periodeId = (int) ($request->get('periode_id') ?: ($activePeriode?->id ?? 0));
         $keyword = trim((string) $request->get('q', ''));
 
-        $query = Kelompok::query()
+        $query = $this->evaluationGroups($periodeId)
             ->with(['periode:id,periode'])
-            ->when($periodeId, fn ($q) => $q->where('periode_id', $periodeId))
             ->withCount([
                 'mahasiswas as mahasiswas_count' => function ($q) use ($periodeId) {
                     if ($periodeId) {
                         $q->where('kelompok_mahasiswa.periode_id', $periodeId);
                     }
                 },
-            ])
-            ->with(['mahasiswas' => function ($q) use ($periodeId) {
-                $q->select('mahasiswa.id', 'nim', 'nama_mahasiswa as nama');
-                if ($periodeId) {
-                    $q->where('kelompok_mahasiswa.periode_id', $periodeId);
-                }
-            }]);
+            ]);
 
         if ($keyword !== '') {
             $kw = "%{$keyword}%";
@@ -77,8 +100,7 @@ class EvaluasiController extends Controller
                         }
                         $k->whereIn('kelompok_mahasiswa.role', ['ketua', 'Ketua'])
                             ->where(function ($sub) use ($kw) {
-                                $sub->where('mahasiswa.nama', 'like', $kw)
-                                    ->orWhere('mahasiswa.nama_mahasiswa', 'like', $kw)
+                                $sub->where('mahasiswa.nama_mahasiswa', 'like', $kw)
                                     ->orWhere('mahasiswa.nim', 'like', $kw);
                             });
                     });
@@ -185,7 +207,7 @@ class EvaluasiController extends Controller
             'periodes' => $periodes,
             'kelompoks' => $kelompoks,
             'sesiMap' => $sesiMap,
-            'periodeAktif' => $activePeriode,
+            'periodeAktif' => $periodes->firstWhere('id', $periodeId),
             'periodeId' => $periodeId,
             'weeklyMap' => $weeklyMap,
         ]);

@@ -113,9 +113,6 @@ Route::prefix('admin')->middleware(['auth', 'admin', 'profile.complete'])->group
     Route::get('/admin/mahasiswa/template-excel', function () {
         return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\MahasiswaTemplateExport, 'template-mahasiswa.xlsx');
     })->name('mahasiswa.template.excel');
-    Route::get('mahasiswa/export', function () {
-        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\MahasiswaPenelitianExport, 'penelitian-mahasiswa.xlsx');
-    })->name('mahasiswa.export');
     Route::resource('mahasiswa', DataMahasiswaAdminController::class);
 
     // Bank Data Dosen
@@ -146,6 +143,8 @@ Route::prefix('admin')->middleware(['auth', 'admin', 'profile.complete'])->group
 
         // Daftar kelompok evaluasi
         Route::get('/', [AdminEval::class, 'index'])->name('index');
+        Route::get('export-mahasiswa/{periodeId}', [AdminEval::class, 'exportMahasiswa'])
+            ->whereNumber('periodeId')->name('export-mahasiswa');
 
         // Nilai final per mahasiswa
         Route::get('nilai-final', [AdminEval::class, 'nilaiFinal'])->name('nilai-final');

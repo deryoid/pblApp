@@ -212,7 +212,15 @@ class RiwayatPblTest extends TestCase
     public function test_admin_can_export_student_research_to_excel(): void
     {
         $this->mahasiswa->update(['nim' => '001234']);
-        $response = $this->actingAs($this->admin)->get(route('mahasiswa.export'));
+        $otherPeriod = Periode::create(['periode' => '2026/2027', 'status_periode' => 'Aktif']);
+        $otherGroup = Kelompok::create(['nama_kelompok' => 'Kelompok lain', 'periode_id' => $otherPeriod->id, 'semester' => 4]);
+        $otherGroup->mahasiswas()->attach($this->mahasiswa, ['periode_id' => $otherPeriod->id, 'role' => 'Ketua']);
+
+        $this->actingAs($this->admin)->get(route('admin.evaluasi.index', ['periode_id' => $this->periode->id]))
+            ->assertOk()->assertSee('Ekspor Excel')->assertSee($this->periode->periode)
+            ->assertDontSee($otherGroup->nama_kelompok);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.evaluasi.export-mahasiswa', ['periodeId' => $this->periode->id, 'kelompok' => $this->kelompok->id.','.$otherGroup->id]));
         $response->assertDownload('penelitian-mahasiswa.xlsx');
 
         $file = $response->baseResponse->getFile();
@@ -227,9 +235,23 @@ class RiwayatPblTest extends TestCase
         }
     }
 
+    public function test_empty_evaluation_search_exports_only_headings(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.evaluasi.export-mahasiswa', $this->periode->id));
+        $response->assertDownload('penelitian-mahasiswa.xlsx');
+
+        $file = $response->baseResponse->getFile();
+        try {
+            $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($file->getPathname())->getActiveSheet();
+            $this->assertSame(1, $sheet->getHighestDataRow());
+        } finally {
+            unlink($file->getPathname());
+        }
+    }
+
     public function test_student_cannot_export_research(): void
     {
-        $this->actingAs($this->studentUser)->get(route('mahasiswa.export'))->assertRedirect();
+        $this->actingAs($this->studentUser)->get(route('admin.evaluasi.export-mahasiswa', ['periodeId' => $this->periode->id, 'kelompok' => $this->kelompok->id]))->assertRedirect();
     }
 
     public function test_admin_can_access_riwayat_index_and_view_student_dossier(): void
